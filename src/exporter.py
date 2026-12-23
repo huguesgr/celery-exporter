@@ -1,6 +1,7 @@
 # pylint: disable=protected-access,,attribute-defined-outside-init
 import json
 import re
+import socket
 import sys
 import time
 from collections import defaultdict
@@ -549,15 +550,32 @@ class Exporter:  # pylint: disable=too-many-instance-attributes,too-many-branche
                 self.seconds_since_last_event,
                 click_params.get("max_event_silence", 0),
             )
-            while True:
-                try:
-                    recv = self.app.events.Receiver(connection, handlers=handlers)  # type: ignore
-                    recv.capture(limit=None, timeout=None, wakeup=True)  # type: ignore
+            self.receive_events(
+                connection, handlers, click_params.get("event_timeout", 0) or None
+            )
 
-                except (KeyboardInterrupt, SystemExit) as ex:
-                    raise ex
+    def receive_events(self, connection, handlers, event_timeout):
+        wakeup = True
+        while True:
+            try:
+                recv = self.app.events.Receiver(connection, handlers=handlers)  # type: ignore
+                # Send the wakeup only once: it uses a pooled connection, and blocks forever
+                # if the broker host dropped that connection too.
+                send_wakeup, wakeup = wakeup, False
+                recv.capture(  # type: ignore
+                    limit=None, timeout=event_timeout, wakeup=send_wakeup
+                )
 
-                except Exception as e:  # pylint: disable=broad-except
+            except (KeyboardInterrupt, SystemExit) as ex:
+                raise ex
+
+            except Exception as e:  # pylint: disable=broad-except
+                if event_timeout and isinstance(e, socket.timeout):
+                    logger.warning(
+                        "No event received for {} seconds, reconnecting to the broker.",
+                        event_timeout,
+                    )
+                else:
                     logger.exception(
                         "celery-exporter exception '{}', retrying in {} seconds.",
                         str(e),
@@ -566,7 +584,7 @@ class Exporter:  # pylint: disable=too-many-instance-attributes,too-many-branche
                     if self.retry_interval == 0:
                         raise e
 
-                time.sleep(self.retry_interval)
+            time.sleep(self.retry_interval)
 
 
 exception_pattern = re.compile(r"^(\w+)\(")

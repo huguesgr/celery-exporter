@@ -167,6 +167,21 @@ Each worker sends a heartbeat event every 2 seconds by default, so the event
 stream is never quiet while a worker runs. Leave the option at 0 if the
 exporter can run with no worker.
 
+###### Reconnecting when no event arrives
+
+When the host of the broker crashes, it does not close its connections. The
+event receiver then waits forever on a dead connection, even if the broker is
+available again on another host. With `--event-timeout`, the exporter opens a
+new connection when no event has been received for that many seconds:
+
+```sh
+docker run -p 9808:9808 danihodovic/celery-exporter --broker-url=redis://redis.service.consul/1 \
+  --event-timeout=30
+```
+
+Set it lower than `--max-event-silence`, so that the exporter reconnects before
+`/health` fails.
+
 ##### Test for prometheus scrape target
 ```sh
 curl 127.0.0.1:9808/metrics
