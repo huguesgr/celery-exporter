@@ -1,5 +1,5 @@
 # Stage 1: Build
-FROM python:3.14-slim-trixie AS builder
+FROM python:3.14-alpine AS builder
 
 ENV PYTHONUNBUFFERED=1 \
     POETRY_NO_INTERACTION=1 \
@@ -9,30 +9,23 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app/
 COPY pyproject.toml poetry.lock /app/
-RUN apt-get update && \
-    apt-get -y dist-upgrade && \
-    apt install -y locales libcurl4-openssl-dev libssl-dev build-essential && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/* && \
+RUN apk upgrade --no-cache && \
     pip install -U pip poetry && \
     poetry install --without dev --no-root && \
     rm -rf $POETRY_CACHE_DIR
 
 # Stage 2: Runtime environment
-FROM python:3.14-slim-trixie
+FROM python:3.14-alpine
 
 ENV PYTHONUNBUFFERED=1 \
     VIRTUAL_ENV=/app/.venv \
     PATH="/app/.venv/bin:$PATH"
 
-# Apply Debian security updates to the runtime image. SECURITY_REFRESH carries a
+# Apply Alpine security updates to the runtime image. SECURITY_REFRESH carries a
 # value that differs on every build, so the layer cache never serves the package
 # set of an earlier build.
 ARG SECURITY_REFRESH=0
-RUN apt-get update && \
-    apt-get -y dist-upgrade && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
+RUN apk upgrade --no-cache
 
 COPY --from=builder ${VIRTUAL_ENV} ${VIRTUAL_ENV}
 COPY . /app/
@@ -46,7 +39,7 @@ RUN rm -rf /usr/local/lib/python*/site-packages/pip \
 
 EXPOSE 9808
 
-RUN adduser --disabled-login exporter
+RUN adduser -D exporter
 
 USER exporter
 
