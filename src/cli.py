@@ -77,6 +77,16 @@ def _eq_sign_separated_argument_to_dict(_ctx, _param, value):
     "/health does not check events.",
 )
 @click.option(
+    "--event-timeout",
+    type=int,
+    default=0,
+    show_default=True,
+    help="If no event has been received from the broker in this many seconds, "
+    "the exporter opens a new connection to receive events. This recovers from a "
+    "connection that the broker host dropped without closing it, for example when the "
+    "host crashed. If set to 0, the exporter waits for events forever.",
+)
+@click.option(
     "--host",
     default="0.0.0.0",
     show_default=True,
@@ -181,6 +191,7 @@ def cli(  # pylint: disable=too-many-arguments,too-many-positional-arguments,too
     accept_content,
     retry_interval,
     max_event_silence,
+    event_timeout,
     host,
     port,
     buckets,
