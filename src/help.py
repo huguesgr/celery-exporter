@@ -27,15 +27,12 @@ prometheus_logo = """
 @@@@@@@@@@@@@@(((((((((((#@@@@@@@@@(((((((((((&@@@@@@@@@@@@@
 @@@@@@@@@@@@@@@@@@((((((((((((((((((((((((@@@@@@@@@@@@@@@@@@"""
 
-cmd_help = (
-    prometheus_logo
-    + """
+cmd_help = prometheus_logo + """
 
 A Prometheus exporter for Celery.
 
 Metrics exposed:
 """
-)
 
 temp_exporter = Exporter()
 

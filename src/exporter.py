@@ -41,7 +41,7 @@ DEFAULT_QUEUE_WAIT_BUCKETS = (
 
 
 class Exporter:  # pylint: disable=too-many-instance-attributes,too-many-branches
-    state: State = None
+    state: State = None  # type: ignore
 
     # pylint: disable=too-many-arguments,too-many-positional-arguments
     def __init__(
@@ -669,7 +669,7 @@ def rabbitmq_queue_info(connection, queue: str):
         queue_info = connection.default_channel.queue_declare(queue=queue, passive=True)
         return queue_info
     except ChannelError as ex:
-        if "NOT_FOUND" in ex.message:
+        if ex.reply_text and "NOT_FOUND" in ex.reply_text:
             logger.debug(f"Queue '{queue}' not found")
             return None
         raise ex
